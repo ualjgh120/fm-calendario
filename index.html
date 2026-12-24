@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario de publicaciones · Flores Montoya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#16304f; --azul:#2a5183; --celeste:#8ca9d0; --fondo:#f4f6f9; --linea:#dde3ec; --texto:#1c2533; --suave:#5b6779; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Montserrat, system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
+  header { background:var(--navy); color:#fff; padding:22px 28px 18px; position:sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size:22px; font-weight:800; }
+  header p { margin:4px 0 0; color:var(--celeste); font-size:13px; font-weight:600; }
+  .barra { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+  .barra input, .barra select { font:inherit; font-size:14px; padding:8px 10px; border-radius:8px; border:0; }
+  .barra input[type=search] { min-width:220px; }
+  .barra label { font-size:13px; font-weight:600; color:#fff; display:flex; gap:6px; align-items:center; }
+  #estadoConexion { margin-left:auto; font-size:12px; color:var(--celeste); font-weight:600; }
+  main { max-width:1200px; margin:0 auto; padding:18px 20px 60px; }
+  h2 { font-size:15px; font-weight:800; color:var(--navy); margin:28px 0 8px; text-transform:uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  th { text-align:left; font-size:12px; color:var(--suave); font-weight:700; padding:10px 12px; border-bottom:1px solid var(--linea); background:#fafbfd; }
+  td { padding:10px 12px; border-bottom:1px solid var(--linea); vertical-align:top; font-size:14px; }
+  tr:last-child td { border-bottom:0; }
+  td.fecha { white-space:nowrap; font-weight:700; width:92px; }
+  td.hora { white-space:nowrap; color:var(--suave); width:70px; }
+  td.estado { width:150px; }
+  td.notas { width:34%; }
+  select.est { font:inherit; font-size:13px; font-weight:700; padding:6px 8px; border-radius:20px; border:1px solid transparent; cursor:pointer; }
+  .e-Pendiente { background:#fff4d6; color:#7a5a00; }
+  .e-Listo { background:#e3edfb; color:#1f4f8f; }
+  .e-Programado { background:#efe5fb; color:#5b2d91; }
+  .e-Publicado { background:#dff3e6; color:#1d6b3a; }
+  .e-Para\ modificar { background:#fde2e2; color:#9b1c1c; }
+  .e-Descartado { background:#eceef1; color:#6b7280; }
+  textarea { width:100%; min-height:38px; font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--linea); border-radius:8px; resize:vertical; background:#fcfdff; }
+  textarea:focus { outline:2px solid var(--celeste); background:#fff; }
+  .meta { font-size:11px; color:var(--suave); margin-top:4px; min-height:13px; }
+  .meta.ok { color:#1d6b3a; }
+  .meta.err { color:#9b1c1c; }
+  .nueva { background:#fff; border-radius:10px; padding:14px; margin-top:30px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .nueva input { font:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--linea); border-radius:8px; }
+  .nueva button, .acceso button { font:inherit; font-weight:700; background:var(--azul); color:#fff; border:0; border-radius:8px; padding:9px 14px; cursor:pointer; }
+  .acceso { max-width:420px; margin:80px auto; background:#fff; padding:26px; border-radius:12px; }
+  .acceso input { width:100%; font:inherit; padding:10px; margin:10px 0; border:1px solid var(--linea); border-radius:8px; }
+  .resumen { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .resumen span { font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px; }
+  @media (max-width:760px) {
+    table, tbody, tr, td { display:block; width:100% !important; }
+    thead { display:none; }
+    tr { border-bottom:1px solid var(--linea); padding:8px 0; }
+    td { border:0; padding:4px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Calendario de publicaciones</h1>
+  <p>Flores Montoya Asesores y Abogados · Instagram · Lo que cambie uno lo ve el otro</p>
+  <div class="barra">
+    <label>Soy <select id="quien"><option value="">Elegir</option><option>Juan</option><option>Despacho</option></select></label>
+    <input type="search" id="buscar" placeholder="Buscar una publicación">
+    <select id="filtro"><option value="">Todos los estados</option></select>
+    <span id="estadoConexion"></span>
+  </div>
+  <div class="resumen" id="resumen"></div>
+</header>
+<main id="app"></main>
+<script>
+const URL_API = 'https://cakalqxbcoupdfiofear.supabase.co/rest/v1/rpc/';
+const KEY = 'sb_publishable_xhbwKyaRAeSmxHIPLujEog_lgRS22et';
+const ESTADOS = ['Pendiente','Listo','Programado','Publicado','Para modificar','Descartado'];
+let codigo = '', filas = [], editando = new Set();
+
+// el código va en el enlace (#k=...) y se guarda en este navegador
+const h = new URLSearchParams(location.hash.slice(1));
+if (h.get('k')) { localStorage.setItem('fm-cal-k', h.get('k')); history.replaceState(null, '', location.pathname); }
+codigo = localStorage.getItem('fm-cal-k') || '';
+
+const quien = document.getElementById('quien');
+quien.value = localStorage.getItem('fm-cal-quien') || '';
+quien.onchange = () => localStorage.setItem('fm-cal-quien', quien.value);
+ESTADOS.forEach(e => document.getElementById('filtro').insertAdjacentHTML('beforeend', `<option>${e}</option>`));
+
+async function api(fn, body) {
+  const r = await fetch(URL_API + fn, { method:'POST', headers:{ apikey:KEY, 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ codigo }, body)) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || r.status);
+  return r.json();
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hace = t => { const s = (Date.now() - new Date(t)) / 1000; if (s < 60) return 'hace un momento'; if (s < 3600) return `hace ${Math.round(s/60)} min`; if (s < 86400) return `hace ${Math.round(s/3600)} h`; return new Date(t).toLocaleDateString('es-ES'); };
+
+function pedirCodigo(msg) {
+  document.getElementById('app').innerHTML = `<div class="acceso"><b>Acceso al calendario</b><p style="font-size:14px;color:#5b6779">${msg || 'Abre el enlace que te han pasado o pega aquí el código.'}</p><input id="cod" placeholder="Código"><button id="entrar">Entrar</button></div>`;
+  document.getElementById('entrar').onclick = () => { codigo = document.getElementById('cod').value.trim(); localStorage.setItem('fm-cal-k', codigo); cargar(); };
+}
+
+function pintar() {
+  const q = document.getElementById('buscar').value.toLowerCase(), f = document.getElementById('filtro').value;
+  const cuenta = {}; filas.forEach(r => cuenta[r.estado] = (cuenta[r.estado] || 0) + 1);
+  document.getElementById('resumen').innerHTML = ESTADOS.filter(e => cuenta[e]).map(e => `<span class="e-${e}">${e}: ${cuenta[e]}</span>`).join('');
+  let html = '', sec = null;
+  const vis = filas.filter(r => (!f || r.estado === f) && (!q || (r.publicacion + ' ' + r.notas + ' ' + r.fecha).toLowerCase().includes(q)));
+  vis.forEach(r => {
+    if (r.seccion !== sec) { if (sec !== null) html += '</tbody></table>'; sec = r.seccion; html += `<h2>${esc(sec)}</h2><table><thead><tr><th>Fecha</th><th>Hora</th><th>Publicación</th><th>Estado</th><th>Anotaciones</th></tr></thead><tbody>`; }
+    const sel = ESTADOS.map(e => `<option ${e === r.estado ? 'selected' : ''}>${e}</option>`).join('');
+    html += `<tr data-id="${r.id}"><td class="fecha">${esc(r.fecha)}</td><td class="hora">${esc(r.hora)}</td><td>${esc(r.publicacion)}</td>
+      <td class="estado"><select class="est e-${esc(r.estado)}">${sel}</select></td>
+      <td class="notas"><textarea placeholder="Añadir anotación">${esc(r.notas)}</textarea><div class="meta">${r.por ? 'Último cambio: ' + esc(r.por) + ', ' + hace(r.actualizado) : ''}</div></td></tr>`;
+  });
+  if (sec !== null) html += '</tbody></table>';
+  if (!vis.length) html = '<p>No hay publicaciones con ese filtro.</p>';
+  html += `<div class="nueva"><b style="font-size:14px">Añadir publicación</b><input id="nf" placeholder="Fecha (ej. Mar 2-11)" size="14"><input id="nh" placeholder="Hora" size="6"><input id="np" placeholder="Qué se publica" style="flex:1;min-width:220px"><button id="nb">Añadir</button></div>`;
+  document.getElementById('app').innerHTML = html;
+  document.querySelectorAll('tr[data-id]').forEach(tr => {
+    const id = +tr.dataset.id, s = tr.querySelector('select'), t = tr.querySelector('textarea'), m = tr.querySelector('.meta');
+    s.onchange = () => { s.className = 'est e-' + s.value; guardar(id, s, t, m); };
+    t.onfocus = () => editando.add(id);
+    t.onblur = () => { editando.delete(id); const r = filas.find(x => x.id === id); if (r && t.value !== r.notas) guardar(id, s, t, m); };
+  });
+  document.getElementById('nb').onclick = async () => {
+    const p = document.getElementById('np').value.trim(); if (!p) return;
+    try { await api('cal_anadir', { p_fecha: document.getElementById('nf').value.trim(), p_hora: document.getElementById('nh').value.trim(), p_publicacion: p, quien: quien.value }); await cargar(); }
+    catch (e) { alertaConexion('No se pudo añadir: ' + e.message); }
+  };
+}
+
+async function guardar(id, s, t, m) {
+  if (!quien.value) { m.className = 'meta err'; m.textContent = 'Elige arriba quién eres antes de cambiar nada.'; return; }
+  m.className = 'meta'; m.textContent = 'Guardando…';
+  try {
+    const r = await api('cal_guardar', { fila:id, nuevo_estado:s.value, nuevas_notas:t.value, quien:quien.value });
+    const i = filas.findIndex(x => x.id === id); filas[i] = r;
+    m.className = 'meta ok'; m.textContent = 'Guardado. Último cambio: ' + r.por + ', ' + hace(r.actualizado);
+  } catch (e) { m.className = 'meta err'; m.textContent = 'No se pudo guardar: ' + e.message; }
+}
+function alertaConexion(t) { document.getElementById('estadoConexion').textContent = t; }
+
+async function cargar() {
+  if (!codigo) return pedirCodigo();
+  try {
+    const nuevas = await api('cal_leer', {});
+    const activo = document.activeElement;
+    if (activo && activo.tagName === 'TEXTAREA' && filas.length) {   // no pisar lo que se está escribiendo
+      filas = nuevas; alertaConexion('Actualizado ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})); return;
+    }
+    filas = nuevas; pintar(); alertaConexion('Actualizado ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}));
+  } catch (e) { if (/codigo/.test(e.message)) pedirCodigo('El código no es válido.'); else alertaConexion('Sin conexión, reintentando…'); }
+}
+document.getElementById('buscar').oninput = pintar;
+document.getElementById('filtro').onchange = pintar;
+cargar();
+setInterval(() => { if (!document.hidden) cargar(); }, 20000);   // ver los cambios del otro
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+</script>
+</body>
+</html>
