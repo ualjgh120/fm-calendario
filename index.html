@@ -48,7 +48,7 @@
   #panel { display:none; position:fixed; inset:0; background:rgba(10,20,35,.55); z-index:20; align-items:flex-start; justify-content:center; padding-top:8vh; }
   #panel.abierto { display:flex; }
   #panel form { background:#fff; border-radius:14px; padding:22px; width:min(560px, 94vw); display:grid; gap:12px; }
-  #panel h3 { margin:0; color:var(--navy); }
+  #panel h2.titulo-panel { margin:0; color:var(--navy); text-transform:none; letter-spacing:0; font-size:19px; }
   #panel label { font-size:13px; font-weight:700; color:var(--suave); display:grid; gap:5px; }
   #panel input, #panel select, #panel textarea { font:inherit; font-size:14px; padding:9px 10px; border:1px solid var(--linea); border-radius:8px; }
   #panel .fila { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
@@ -86,7 +86,7 @@
 </header>
 <main id="app"></main>
 <div id="panel"><form id="fNueva">
-  <h3>Añadir publicación</h3>
+  <h2 class="titulo-panel">Añadir publicación</h2>
   <div class="fila">
     <label>Día<input type="date" id="nDia" required></label>
     <label>Hora<input type="time" id="nHora"></label>
